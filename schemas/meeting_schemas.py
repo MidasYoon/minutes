@@ -1,6 +1,7 @@
+from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ChatRequest(BaseModel):
@@ -23,3 +24,35 @@ class ChatResponse(BaseModel):
     actions: list[dict] = Field(
         default_factory=list, description="승인 대기 중인 tool 호출"
     )
+
+
+class ActionItem(BaseModel):
+    owner: str = Field(description="담당자 이름. 메모에 없으면 '미정'")
+    task: str = Field(description="해야 할 일")
+    due: date | None = Field(None, description="마감일 YYYY-MM-DD. 없으면 null")
+
+
+class Minutes(BaseModel):
+    title: str = Field(description="회의 종류. 예:주간회의, 고객사 미팅, 회고")
+    meeting_date: date = Field(description="회의 날짜 YYYY-MM-DD. 연도가 없으면 올해")
+
+    attendees: list[str] = Field(
+        description="참석자 이름 목록. '전원'이면 ['팀원 전원']"
+    )
+    summary: str = Field(description="회의 내용 한 문장 요약")
+
+    decisions: list[str] = Field(description="확정된 결정 사항 목록")
+    action_items: list[ActionItem] = Field(description="담당자별 할 일 목록")
+
+
+class MinutesRead(Minutes):
+    id: int
+    create_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ActionItemUpdate(BaseModel):
+    id: int
+    owner: str
+    task: str
+    due: date | None
