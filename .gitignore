@@ -1,0 +1,36 @@
+# ===== 가상환경 =====
+venv/
+.venv/
+env/
+
+# ===== 환경변수 / 비밀정보 =====
+.env
+.env.*
+!.env.example
+
+# ===== Python 캐시 / 빌드 =====
+__pycache__/
+*.py[cod]
+*.so
+build/
+dist/
+*.egg-info/
+
+# ===== 테스트 / 타입체크 / 린트 캐시 =====
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ===== 로그 / 로컬 DB =====
+*.log
+logs/
+*.sqlite3
+*.db
+
+# ===== IDE / OS =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
