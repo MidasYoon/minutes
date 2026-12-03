@@ -1,7 +1,20 @@
 import uuid
 
+from fastapi import HTTPException
+from langgraph.types import Command
+
 from agents.meeting_agent import agent
 from schemas.meeting_schemas import ChatRequest, ChatResponse, ResumeRequest
+
+
+def _to_response(result: dict, thread_id: str) -> ChatResponse:
+    # 승인 대기면 pending, 끝났으면 done
+    if "__interrupt__" in result:
+        actions = result["__interrupt__"][0].value["action_requests"]
+        return ChatResponse(status="pending", thread_id=thread_id, actions=actions)
+    return ChatResponse(
+        status="done", thread_id=thread_id, answer=result["messages"][-1].text
+    )
 
 
 def chat(req: ChatRequest) -> ChatResponse:
@@ -13,13 +26,33 @@ def chat(req: ChatRequest) -> ChatResponse:
         {"messages": [{"role": "user", "content": req.message}]}, config
     )
 
-    return ChatResponse(
-        status="done", thread_id=thread_id, answer=result["messages"][-1].text
-    )
+    return _to_response(result, thread_id)
 
 
 def resume(req: ResumeRequest) -> ChatResponse:
-    # TODO: HITL 연동 전 임시 응답
-    return ChatResponse(
-        status="done", thread_id=req.thread_id, answer=f"받은 결정: {req.decision}"
-    )
+    config = {"configurable": {"thread_id": req.thread_id}}
+
+    # 승인 대기 중인 요청인지 확인
+    state = agent.get_state(config)
+    if not state.interrupts:
+        raise HTTPException(404, "승인 대기 중인 요청이 없습니다")
+
+    if req.decision == "approve":
+        decision = {"type": "approve"}
+
+    elif req.decision == "edit":
+        if not req.edited_args:
+            raise HTTPException(400, "edit 는 edited_args 가 필요합니다")
+        # tool 이름은 대기 중인 요청에서 꺼냄
+        name = state.interrupts[0].value["action_requests"][0]["name"]
+        decision = {
+            "type": "edit",
+            "edited_action": {"name": name, "args": req.edited_args},
+        }
+
+    else:  # reject
+        decision = {"type": "reject", "message": req.reason or "사용자가 거절했습니다"}
+
+    result = agent.invoke(Command(resume={"decisions": [decision]}), config)
+
+    return _to_response(result, req.thread_id)

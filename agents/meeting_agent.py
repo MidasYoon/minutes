@@ -1,7 +1,10 @@
 from datetime import date
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import SummarizationMiddleware
+from langchain.agents.middleware import (
+    HumanInTheLoopMiddleware,
+    SummarizationMiddleware,
+)
 from langgraph.checkpoint.memory import InMemorySaver
 
 from core.llm import get_llm
@@ -25,6 +28,12 @@ agent = create_agent(
     tools=TOOLS,
     system_prompt=make_prompt(),
     middleware=[
+        HumanInTheLoopMiddleware(
+            interrupt_on={
+                "save_minutes": {"allowed_decisions": ["approve", "edit", "reject"]}
+            },
+            description_prefix="DB 변경 작업 승인 필요",
+        ),
         SummarizationMiddleware(
             model=get_llm(), trigger=("tokens", 4000), keep=("messages", 10)
         ),
