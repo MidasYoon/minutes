@@ -5,9 +5,14 @@ from langchain.agents.middleware import SummarizationMiddleware
 from langgraph.checkpoint.memory import InMemorySaver
 
 from core.llm import get_llm
+from tools.meeting_tools import TOOLS
 
 SYSTEM_PROMPT = """너는 회의록 정리 비서다. 오늘은 {today}이다.
+사용자가 회의 메모를 주면 내용을 정리해 save_minutes로 저장한다.
 날짜는 반드시 YYYY-MM-DD로 바꾼다. '금요일까지' 같은 표현도 오늘 기준으로 계산한다.
+기존 회의록 수정 요청은 search_minutes로 id를 확인한 뒤 update_action_item을 호출한다.
+단, 이 대화에서 이미 저장/조회한 회의록이면 그 id를 그대로 사용한다.
+저장이 거절되면 거절 사유를 반영해 사용자에게 필요한 정보를 질문한다.
 답변은 한국어로 짧게 한다."""
 
 
@@ -17,7 +22,7 @@ def make_prompt():
 
 agent = create_agent(
     model=get_llm(max_token=2048),
-    tools=[],
+    tools=TOOLS,
     system_prompt=make_prompt(),
     middleware=[
         SummarizationMiddleware(
