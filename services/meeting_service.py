@@ -1,10 +1,26 @@
+import re
 import uuid
 
 from fastapi import HTTPException
+from langchain_core.messages import HumanMessage, ToolMessage
 from langgraph.types import Command
 
 from agents.meeting_agent import agent
 from schemas.meeting_schemas import ChatRequest, ChatResponse, ResumeRequest
+
+
+def _find_saved_id(messages: list) -> int | None:
+    # save_minutes 결과 "저장 완료 (id=N)" 에서 id 추출
+    for msg in reversed(messages):
+        if isinstance(msg, HumanMessage):
+            break  # 이번 턴 이전 메시지는 보지 않음
+        if isinstance(msg, ToolMessage) and msg.name in (
+            "save_minutes",
+            "update_minutes",
+        ):
+            match = re.search(r"id=(\d+)", msg.text)
+            return int(match.group(1)) if match else None
+    return None
 
 
 def _to_response(result: dict, thread_id: str) -> ChatResponse:
@@ -13,7 +29,10 @@ def _to_response(result: dict, thread_id: str) -> ChatResponse:
         actions = result["__interrupt__"][0].value["action_requests"]
         return ChatResponse(status="pending", thread_id=thread_id, actions=actions)
     return ChatResponse(
-        status="done", thread_id=thread_id, answer=result["messages"][-1].text
+        status="done",
+        thread_id=thread_id,
+        answer=result["messages"][-1].text,
+        minutes_id=_find_saved_id(result["messages"]),
     )
 
 

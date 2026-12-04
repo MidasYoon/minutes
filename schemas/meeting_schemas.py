@@ -21,6 +21,9 @@ class ChatResponse(BaseModel):
     status: Literal["pending", "done"]
     thread_id: str
     answer: str | None = None
+    minutes_id: int | None = Field(
+        None, description="이번 요청에서 저장/수정된 회의록 id"
+    )
     actions: list[dict] = Field(
         default_factory=list, description="승인 대기 중인 tool 호출"
     )
