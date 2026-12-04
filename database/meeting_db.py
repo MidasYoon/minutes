@@ -20,13 +20,13 @@ def update_minutes_one(minutes: MinutesUpdate, db: Session):
     row = db.get(MinutesTable, minutes.id)
     if not row:
         return None
-    print("수정 전 확인", row)
+    print("수정 전 확인", MinutesRead.model_validate(row))
     data = minutes.model_dump(mode="json", exclude={"id"})
     for key, value in data.items():
         setattr(row, key, value)
     db.commit()
     db.refresh(row)
-    print("수정 후 확인", row)
+    print("수정 후 확인", MinutesRead.model_validate(row))
     return MinutesRead.model_validate(row)
 
 
