@@ -1,5 +1,6 @@
 import os
 
+import pymysql
 from dotenv import load_dotenv
 from sqlalchemy import create_engine  # MySQL 연결
 from sqlalchemy.engine import URL  # 접속 URL 생성
@@ -41,3 +42,11 @@ def get_db():
     finally:
         db.close()  # 세션 닫기
         print("데이터 베이스 연결 해제 - 종료")
+
+
+def get_raw_connection():
+    """SQLAlchemy 를 거치지 않는 pymysql 연결 (LangGraph 체크포인터용)"""
+    return pymysql.connect(
+        **DATABASE_URL.translate_connect_args(username="user"),
+        autocommit=True,  # 체크포인터는 autocommit 연결 전제
+    )
