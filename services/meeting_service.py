@@ -37,9 +37,13 @@ def _to_response(result: dict, thread_id: str) -> ChatResponse:
 
 
 def chat(req: ChatRequest) -> ChatResponse:
-    # 요청마다 새 thread_id 발급
-    thread_id = str(uuid.uuid4())
+    # thread_id가 없을 때만 새로 발급
+    thread_id = req.thread_id or str(uuid.uuid4())
     config = {"configurable": {"thread_id": thread_id}}
+
+    # 승인 대기 중인 thread 에 새 메시지를 넣으면 대화 상태가 깨짐
+    if req.thread_id and agent.get_state(config).interrupts:
+        raise HTTPException(409, "승인 대기 중인 요청을 먼저 처리해 주세요")
 
     result = agent.invoke(
         {"messages": [{"role": "user", "content": req.message}]}, config

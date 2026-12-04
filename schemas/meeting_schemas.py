@@ -6,6 +6,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ChatRequest(BaseModel):
     message: str = Field(description="예: 회의록 저장해줘 ...")
+    thread_id: str | None = Field(
+        None, description="이어서 대화할 thread. 없으면 새로 생성"
+    )
 
 
 class ResumeRequest(BaseModel):
