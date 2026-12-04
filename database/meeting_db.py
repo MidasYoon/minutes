@@ -30,6 +30,17 @@ def update_minutes_one(minutes: MinutesUpdate, db: Session):
     return MinutesRead.model_validate(row)
 
 
+def delete_minutes_one(minutes_id: int, db: Session):
+    print("--- delete minutes one ---")
+    row = db.get(MinutesTable, minutes_id)
+    if not row:
+        return None
+    db.delete(row)
+    db.commit()
+    print("삭제 개수 : ", minutes_id)
+    return minutes_id
+
+
 def get_minutes_one(minutes_id: int, db: Session):
     print("--- get_minutes_one ---")
     row = db.get(MinutesTable, minutes_id)

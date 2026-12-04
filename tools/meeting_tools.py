@@ -1,7 +1,12 @@
 from langchain_core.tools import tool
 
 from database.connection import SessionLocal
-from database.meeting_db import add_minutes, get_minutes_one, update_minutes_one
+from database.meeting_db import (
+    add_minutes,
+    delete_minutes_one,
+    get_minutes_one,
+    update_minutes_one,
+)
 from schemas.meeting_schemas import Minutes, MinutesUpdate
 
 
@@ -38,4 +43,16 @@ def update_minutes(**kwargs):
     return f"수정 완료 (id={result.id})"
 
 
-TOOLS = [save_minutes, get_minutes, update_minutes]
+@tool
+def delete_minutes(minutes_id: int):
+    """회의록 번호(minutes_id)에 해당하는 회의록을 삭제한다"""
+    print("--- delete tool ---")
+    print(minutes_id)
+    with SessionLocal() as db:
+        result = delete_minutes_one(minutes_id, db)
+    if not result:
+        return f"{minutes_id}번 회의록은 없습니다"
+    return f"삭제 완료 (id={result})"
+
+
+TOOLS = [save_minutes, get_minutes, update_minutes, delete_minutes]
