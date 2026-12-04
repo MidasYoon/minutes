@@ -45,6 +45,11 @@ class Minutes(BaseModel):
     action_items: list[ActionItem] = Field(description="담당자별 할 일 목록")
 
 
+class MinutesUpdate(Minutes):
+    id: int = Field(description="수정할 회의록 번호. get_minutes 로 확인한 id")
+    model_config = ConfigDict()
+
+
 class MinutesRead(Minutes):
     id: int
     create_at: datetime

@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from models.meeting_model import MinutesTable
-from schemas.meeting_schemas import Minutes, MinutesRead
+from schemas.meeting_schemas import Minutes, MinutesRead, MinutesUpdate
 
 
 def add_minutes(minutes: Minutes, db: Session):
@@ -13,6 +13,21 @@ def add_minutes(minutes: Minutes, db: Session):
     db.commit()
     db.refresh(minuteTable)
     return MinutesRead.model_validate(minuteTable)
+
+
+def update_minutes_one(minutes: MinutesUpdate, db: Session):
+    print("--- update minutes ---")
+    row = db.get(MinutesTable, minutes.id)
+    if not row:
+        return None
+    print("수정 전 확인", row)
+    data = minutes.model_dump(mode="json", exclude={"id"})
+    for key, value in data.items():
+        setattr(row, key, value)
+    db.commit()
+    db.refresh(row)
+    print("수정 후 확인", row)
+    return MinutesRead.model_validate(row)
 
 
 def get_minutes_one(minutes_id: int, db: Session):

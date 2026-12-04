@@ -1,8 +1,8 @@
 from langchain_core.tools import tool
 
 from database.connection import SessionLocal
-from database.meeting_db import add_minutes, get_minutes_one
-from schemas.meeting_schemas import Minutes
+from database.meeting_db import add_minutes, get_minutes_one, update_minutes_one
+from schemas.meeting_schemas import Minutes, MinutesUpdate
 
 
 @tool(args_schema=Minutes)
@@ -26,4 +26,16 @@ def get_minutes(minutes_id: int):
     return result.model_dump_json()
 
 
-TOOLS = [save_minutes, get_minutes]
+@tool(args_schema=MinutesUpdate)
+def update_minutes(**kwargs):
+    """DB에 저장된 회의록 내용을 수정한다."""
+    print("--- update tool ---")
+    print(kwargs)
+    with SessionLocal() as db:
+        result = update_minutes_one(MinutesUpdate.model_validate(kwargs), db)
+    if not result:
+        return f"{kwargs['id']}번 회의록은 없습니다"
+    return f"수정 완료 (id={result.id})"
+
+
+TOOLS = [save_minutes, get_minutes, update_minutes]
