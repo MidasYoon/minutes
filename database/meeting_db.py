@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from models.meeting_model import MinutesTable
@@ -47,3 +48,9 @@ def get_minutes_one(minutes_id: int, db: Session):
     if not row:
         return None
     return MinutesRead.model_validate(row)
+
+
+def get_minutes_list(db: Session):
+    print("--- get_minutes_list ---")
+    rows = db.scalars(select(MinutesTable).order_by(MinutesTable.id.desc())).all()
+    return [MinutesRead.model_validate(row) for row in rows]
